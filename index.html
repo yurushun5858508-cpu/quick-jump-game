@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Quick Jump - Professional</title>
+    <style>
+        :root { --p-color: #2ecc71; --c-color: #e74c3c; }
+        body { 
+            background-color: #0e3011; color: white; font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif; 
+            display: flex; flex-direction: column; align-items: center; 
+            margin: 0; min-height: 100vh; overflow: hidden;
+        }
+
+        .jump-cross {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 80px; color: #ff4757; text-shadow: 0 0 20px #000;
+            z-index: 5000; pointer-events: none; opacity: 0; font-weight: bold;
+        }
+        .jump-anim { animation: jumpCrossAnim 1.0s ease-out forwards; }
+        @keyframes jumpCrossAnim {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(2.5); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+        }
+
+        #help-btn {
+            position: fixed; top: 15px; right: 20px; width: 40px; height: 40px;
+            background: rgba(255,255,255,0.1); border: 1px solid #fff;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; font-weight: bold; font-size: 20px; z-index: 4000;
+            transition: 0.3s;
+        }
+        #help-btn:hover { background: rgba(255,255,255,0.3); }
+
+        #rule-modal {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+            z-index: 5000; align-items: center; justify-content: center; padding: 20px;
+        }
+        .modal-content {
+            background: #1a1a1a; border: 2px solid #555; border-radius: 12px;
+            max-width: 550px; width: 100%; padding: 30px; line-height: 1.6;
+            max-height: 85vh; overflow-y: auto;
+        }
+        .modal-content h2 { color: #fff; border-left: 4px solid #ffd700; padding-left: 15px; margin-top: 0; font-size: 1.5rem; }
+        .rule-section { margin-top: 20px; }
+        .rule-section h3 { font-size: 1rem; color: #ffd700; margin-bottom: 8px; }
+        
+        .highlight-box { 
+            background: rgba(255, 215, 0, 0.1); border: 2px solid #ffd700; 
+            padding: 15px; border-radius: 8px; margin-top: 20px;
+        }
+        .highlight-box h3 { color: #ffd700; margin-top: 0; font-size: 1.2rem; text-align: center; }
+
+        .rule-item { margin-bottom: 12px; font-size: 0.95rem; color: #ddd; }
+        .rule-card { display: inline-block; background: #eee; color: #333; padding: 0 5px; border-radius: 3px; font-weight: bold; font-family: monospace; }
+        
+        .point-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+        .point-table td { border-bottom: 1px solid #333; padding: 8px 0; }
+        .accent { color: #ff4757; font-weight: bold; }
+
+        .game-board { position: relative; width: 95vw; height: 85vh; max-width: 1000px; margin-top: 5px; border: 4px solid rgba(255,255,255,0.1); border-radius: 50px; background: radial-gradient(circle, #1a5e20 0%, #0e3011 100%); }
+        .area { position: absolute; text-align: center; z-index: 10; transition: all 0.5s; }
+        #player-area { bottom: 15px; left: 50%; transform: translateX(-50%); width: 90%; }
+        #cpu1-area { top: 10px; left: 50%; transform: translateX(-50%); }
+        #cpu2-area { top: 45%; left: 20px; transform: translateY(-50%); }
+        #cpu3-area { top: 45%; right: 20px; transform: translateY(-50%); }
+        .info-label { font-size: 0.9rem; font-weight: bold; margin-bottom: 5px; color: #bdc3c7; }
+        .count-num { color: #ffd700; font-size: 1.1rem; }
+        .player-hand-container { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+        .cpu-hand { display: flex; width: 140px; justify-content: center; position: relative; height: 60px; }
+        .cpu-card-overlap { position: absolute; width: 45px; height: 60px; background: #2c3e50; border: 1px solid #1a252f; border-radius: 4px; }
+        
+        #center-field { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 350px; height: 350px; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; }
+        #direction-indicator { 
+            position: absolute; width: 320px; height: 320px; 
+            border: 8px solid transparent; 
+            border-top: 8px solid rgba(46, 204, 113, 0.8); 
+            border-right: 8px solid rgba(46, 204, 113, 0.2); 
+            border-radius: 50%; pointer-events: none; 
+            box-shadow: 0 0 15px rgba(46, 204, 113, 0.3);
+        }
+        .cw { animation: rotateCW 4s linear infinite; }
+        .ccw { animation: rotateCCW 4s linear infinite; border-top-color: rgba(231, 76, 60, 0.8) !important; border-right-color: rgba(231, 76, 60, 0.2) !important; }
+        @keyframes rotateCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes rotateCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+        
+        .card { display: inline-flex; width: 60px; height: 85px; background: white; color: black; border-radius: 8px; font-size: 22px; font-weight: bold; box-shadow: 2px 4px 10px rgba(0,0,0,0.5); cursor: pointer; transition: all 0.2s; text-align: center; border: 1px solid #ccc; position: relative; align-items: center; justify-content: center; }
+        .card.red { color: #d32f2f; }
+        .playable { border: 4px solid #ffeb3b !important; transform: translateY(-10px); box-shadow: 0 0 15px #ffeb3b; }
+        
+        #pile-card { width: 110px; height: 155px; font-size: 44px; border: 4px solid #ffd700; z-index: 30; }
+        .wild-mark { font-size: 28px !important; position: absolute; opacity: 0.9; }
+        .suit-corner { position: absolute; font-size: 14px; line-height: 1; }
+        .tl { top: 4px; left: 4px; } .tr { top: 4px; right: 4px; } .bl { bottom: 4px; left: 4px; } .br { bottom: 4px; right: 4px; }
+        
+        #hit-controls { display: none; flex-direction: column; gap: 10px; z-index: 600; margin-bottom: 10px;}
+        .game-btn { padding: 12px 25px; border-radius: 30px; font-weight: bold; cursor: pointer; border: none; font-size: 1.1rem; transition: 0.2s; }
+        #hit-btn { background: #ffd700; color: black; animation: pulse 0.6s infinite alternate; }
+        #pass-btn { background: #7f8c8d; color: white; }
+        @keyframes pulse { 0% { transform: scale(1); } 100% { transform: scale(1.1); } }
+        #draw-btn { background: linear-gradient(to bottom, #f39c12, #e67e22); color: white; margin-top: 10px; }
+        #draw-btn:disabled { background: #555 !important; color: #888; cursor: not-allowed; }
+        
+        #effect-notice { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); font-size: 4rem; font-weight: bold; color: #ffeb3b; text-shadow: 0 0 20px #000; pointer-events: none; z-index: 1000; opacity: 0; white-space: nowrap; text-align: center; line-height: 1;}
+        .show-effect { animation: effectAnim 1.2s forwards; }
+        @keyframes effectAnim { 0% { opacity: 0; scale: 0.5; } 20% { opacity: 1; scale: 1.1; } 100% { opacity: 0; scale: 0.8; } }
+        
+        #result-screen { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.95); flex-direction: column; align-items: center; justify-content: center; z-index: 3000; }
+        .res-card-small { width: 35px; height: 50px; font-size: 12px; border-radius: 4px; border: 1px solid #999; margin: 2px; position: relative; display: inline-flex; align-items: center; justify-content: center; background: white; color: black;}
+        
+        .penalty-card-hit { border: 2px solid #ff4757 !important; background: #fff0f0 !important; }
+        .penalty-card-draw2 { border: 2px dashed #ff4757 !important; }
+        .penalty-badge { position: absolute; top: -8px; right: -8px; background: #ff4757; color: white; font-size: 8px; padding: 2px 4px; border-radius: 4px; font-weight: bold; z-index: 10; box-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+        
+        .res-row { background: rgba(255,255,255,0.05); padding: 10px; border-radius: 10px; margin-bottom: 10px; border-left: 4px solid transparent; }
+        .res-row.highlight { border-left-color: #ffd700; background: rgba(255,215,0,0.1); }
+        .res-row.penalty-row { border-left-color: #ff4757; }
+        #suit-selector { display: none; position: absolute; background: rgba(0,0,0,0.95); padding: 20px; border-radius: 20px; border: 3px solid #ffd700; z-index: 1000; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+        .suit-btn { display: inline-block; font-size: 35px; width: 70px; height: 70px; line-height: 70px; cursor: pointer; background: white; color: black; margin: 5px; border-radius: 15px; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <div id="help-btn" onclick="toggleRules()">?</div>
+
+    <div id="rule-modal" onclick="toggleRules()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h2>Manual & Regulation</h2>
+            <div class="rule-section">
+                <h3>基本ルール</h3>
+                <div class="rule-item">同じマーク、同じ数字、または <span class="rule-card">8</span> を場に出すことができます。</div>
+                <div class="rule-item">手札を最も早く0枚にしたプレイヤーが勝利です。</div>
+            </div>
+            <div class="highlight-box">
+                <h3>⚡ Quick Jump (当たり)</h3>
+                <div class="rule-item" style="color:#fff; font-weight:bold;">
+                    他プレイヤーがカードを出した際、自分の手札の合計点と出されたカードの数字が一致していれば「当たり！」を宣言できます。
+                </div>
+                <div class="rule-item">通常：5枚 / <span class="accent">1巡目：7枚</span> / <span class="accent">親の初手：10枚</span> の罰符が発生。</div>
+            </div>
+            <div class="rule-section">
+                <h3>特殊カード</h3>
+                <div class="rule-item"><span class="rule-card">2</span> 次の人に2枚引かせます（累積可）。</div>
+                <div class="rule-item"><span class="rule-card">8</span> 全マークに重ねられ、マークを指定できます。</div>
+                <div class="rule-item"><span class="rule-card">J / Q</span> ジャンプ / 方向転換。</div>
+            </div>
+            <div class="rule-section">
+                <h3>点数計算の注意事項</h3>
+                <table class="point-table">
+                    <tr><td>すべてのカード</td><td>書かれた数字通り (J=11, Q=12, K=13)</td></tr>
+                    <tr><td><span class="rule-card">2</span> の残札ペナルティ</td><td class="accent">手札にある場合、山札から2枚強制追加</td></tr>
+                    <tr><td><span class="rule-card">8</span> の倍率効果</td><td class="accent">持っている8の枚数分、最終失点が2倍, 4倍...と倍増</td></tr>
+                </table>
+            </div>
+            <button class="game-btn" style="width:100%; margin-top:20px; background:#444; color:white;" onclick="toggleRules()">閉じる</button>
+        </div>
+    </div>
+
+    <div id="turn-info" style="font-size: 1.2rem; margin-top: 5px; font-weight: bold;">Quick Jump</div>
+    <div id="effect-notice"></div>
+    <div class="game-board">
+        <div id="cpu1-area" class="area"><div class="info-label">CPU 1: <span id="count1" class="count-num">0</span>枚</div><div id="hand1" class="cpu-hand"></div></div>
+        <div id="cpu2-area" class="area"><div class="info-label">CPU 2: <span id="count2" class="count-num">0</span>枚</div><div id="hand2" class="cpu-hand"></div></div>
+        <div id="cpu3-area" class="area"><div class="info-label">CPU 3: <span id="count3" class="count-num">0</span>枚</div><div id="hand3" class="cpu-hand"></div></div>
+        <div id="center-field">
+            <div id="direction-indicator" class="cw"></div>
+            <div id="pile-card" class="card empty"></div>
+            <div id="suit-disp" style="font-weight:bold; margin-top: 5px; color:#ffd700; font-size:1.5rem; height: 1.6rem;"></div>
+            <div id="hit-controls"><button id="hit-btn" class="game-btn" onclick="checkHit()">当たり！</button><button id="pass-btn" class="game-btn" onclick="passHit()">スルー</button></div>
+            <div id="suit-selector">
+                <div style="margin-bottom:15px; font-weight:bold; color:#ffd700; text-align: center;">マークを選択</div>
+                <div style="display:flex; gap:10px;"><div class="suit-btn" onclick="selectSuit('♠')">♠</div><div class="suit-btn" style="color:red" onclick="selectSuit('♥')">♥</div><div class="suit-btn" style="color:red" onclick="selectSuit('♦')">♦</div><div class="suit-btn" onclick="selectSuit('♣')">♣</div></div>
+            </div>
+            <button id="draw-btn" class="game-btn" onclick="playerDraw()" disabled>カードを引く</button>
+        </div>
+        <div id="player-area" class="area">
+            <div id="player-hand" class="player-hand-container"></div>
+            <div style="margin-top:10px; font-weight:bold; font-size:1.1rem;">あなた (<span id="player-total">0</span>点)</div>
+        </div>
+    </div>
+    <button id="start-btn" onclick="initGame()" style="margin-top:10px; padding: 15px 60px; font-size: 20px; background:#f39c12; color:white; border:none; border-radius:10px; font-weight:bold; cursor:pointer;">対局開始</button>
+
+    <div id="result-screen">
+        <div style="background: #222; border: 3px solid #ffd700; border-radius: 15px; width: 550px; padding: 25px; box-shadow: 0 0 30px rgba(0,0,0,1);">
+            <div id="res-header" style="font-size:1.8rem; color:#ffd700; text-align:center; margin-bottom: 5px;"></div>
+            <div id="res-winner" style="font-size:1.2rem; color:#fff; text-align:center; border-bottom:1px solid #444; padding-bottom:10px; margin-bottom:15px;"></div>
+            <div id="yaku-container" style="max-height: 380px; overflow-y: auto;"></div>
+            <div id="total-score-label" style="text-align:right; color:#ccc; font-size:0.9rem; margin-top:15px;">TOTAL SCORE</div>
+            <div id="total-score" style="font-size:3.5rem; text-align:right; color:#fff; border-top:1px solid #666; line-height:1.2;">0</div>
+            <button onclick="location.reload()" style="width:100%; margin-top:20px; background:#ffd700; font-weight:bold; padding:15px; border-radius:10px; color:black; border:none; cursor:pointer; font-size:1.2rem;">次へ</button>
+        </div>
+    </div>
+
+<script>
+    const LOGICAL_ORDER = [0, 2, 1, 3]; 
+    let deck = [], hands = [[], [], [], []];
+    let pileCard = null, activeSuit = "", turn = 0, dir = 1, lastActor = -1, firstTurn = true;
+    let totalActions = 0, waitingForSuit = false, d2Stack = 0, isGameEnd = false, isActionLocked = false, pendingEffectValue = 0;
+
+    function toggleRules() { const modal = document.getElementById('rule-modal'); modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex'; }
+
+    function initGame() {
+        deck = []; isGameEnd = false; isActionLocked = false;
+        for (let s of ['♠', '♥', '♦', '♣']) for (let v=1; v<=13; v++) deck.push({suit:s, value:v, color:(s==='♥'||s==='♦')?'red':'black'});
+        deck.sort(() => Math.random() - 0.5);
+        for (let i=0; i<4; i++) hands[i] = deck.splice(0, 3).map(c => ({...c, source:"init"}));
+        pileCard = null; activeSuit = ""; firstTurn = true; totalActions = 0; dir = 1; d2Stack = 0;
+        document.getElementById('start-btn').style.display = 'none'; setTurn(0); updateUI();
+    }
+
+    // 修正: すべてのカードを数字通りに計算 (A=1, 8=8, J=11, Q=12, K=13)
+    function getCardPoint(c) { return c.value; }
+    function getHitPoint(c) { return c.value; }
+    function getL(v) { return {1:'A',11:'J',12:'Q',13:'K'}[v] || v; }
+    function canPlay(c) { return !pileCard || (c.suit === activeSuit || c.value === pileCard.value || c.value === 8); }
+    function getPenaltyCount() { if (totalActions === 0) return 10; if (totalActions < 4) return 7; return 5; }
+
+    function createCardHTML(c, mode = 'hand') {
+        const suit = (mode === 'pile' && activeSuit) ? activeSuit : c.suit;
+        const label = getL(c.value);
+        if (c.value === 8) {
+            const bC = mode === 'pile' ? 'wild-mark' : 'suit-corner';
+            return `<span class="${bC} tl">${suit}</span><span class="${bC} tr">${suit}</span><span style="${mode==='pile'?'font-size:90px; margin-top:10px;':'font-size:28px;'}">8</span><span class="${bC} bl">${suit}</span><span class="${bC} br">${suit}</span>`;
+        }
+        return `<span>${suit}${label}</span>`;
+    }
+
+    function updateUI() {
+        if(isGameEnd) return;
+        const pHand = document.getElementById('player-hand'); pHand.innerHTML = "";
+        let playerSum = hands[0].reduce((s,c)=>s+getCardPoint(c),0);
+        hands[0].forEach((c, i) => {
+            const el = document.createElement('div');
+            const canP = !isActionLocked && !waitingForSuit && (firstTurn || (d2Stack > 0 ? c.value === 2 : (pileCard && canPlay(c))));
+            el.className = `card ${c.color} ${ (turn===0 && canP) ? 'playable' : '' }`; el.innerHTML = createCardHTML(c, 'hand');
+            el.onclick = () => { if(turn===0 && canP) play(0, i); }; pHand.appendChild(el);
+        });
+        document.getElementById('player-total').textContent = playerSum;
+        for (let i=1; i<=3; i++) {
+            document.getElementById(`count${i}`).textContent = hands[i].length;
+            const h = document.getElementById(`hand${i}`); h.innerHTML = "";
+            hands[i].forEach((_, idx) => {
+                const el = document.createElement('div'); el.className = "cpu-card-overlap";
+                el.style.left = (idx * 15) + "px"; h.appendChild(el);
+            });
+        }
+        const pDiv = document.getElementById('pile-card'); const sDisp = document.getElementById('suit-disp');
+        if (pileCard) {
+            const currentSuit = activeSuit || pileCard.suit;
+            pDiv.className = `card ${(currentSuit==='♥'||currentSuit==='♦') ? 'red' : 'black'}`;
+            pDiv.innerHTML = createCardHTML(pileCard, 'pile'); sDisp.textContent = d2Stack > 0 ? `DRAW ${d2Stack}` : "";
+        }
+        const hitCtrl = document.getElementById('hit-controls');
+        if (pileCard && lastActor !== -1 && lastActor !== 0 && playerSum === getHitPoint(pileCard)) { hitCtrl.style.display = "flex"; isActionLocked = true; }
+        else { hitCtrl.style.display = "none"; }
+        document.getElementById('draw-btn').disabled = (turn !== 0 || isActionLocked || waitingForSuit || (hitCtrl.style.display === 'flex'));
+    }
+
+    function setTurn(t) { turn = t; ['player-area','cpu1-area','cpu2-area','cpu3-area'].forEach((id, i) => { document.getElementById(id).style.filter = (i === t) ? "drop-shadow(0 0 15px #ffeb3b)" : "none"; }); }
+
+    function play(pIdx, cIdx) {
+        if (isActionLocked && pIdx === 0) return;
+        if (pIdx === 0) isActionLocked = true;
+        const card = hands[pIdx].splice(cIdx, 1)[0];
+        const penalty = getPenaltyCount();
+        pileCard = card; activeSuit = (card.value === 8) ? "" : card.suit; lastActor = pIdx; firstTurn = false; pendingEffectValue = card.value; updateUI(); 
+        if (hands[pIdx].length === 0) { isGameEnd = true; showNotice(`${pIdx===0?'あなた':'CPU '+pIdx}の勝利！`); setTimeout(() => showResult(pIdx, "上がり"), 1500); return; }
+
+        if (lastActor !== 0 && hands[0].reduce((s,c)=>s+getCardPoint(c),0) === getHitPoint(pileCard)) { document.getElementById('hit-controls').style.display = "flex"; isActionLocked = true; return; }
+        for (let i=1; i<4; i++) {
+            if (i !== pIdx && hands[i].reduce((s,c)=>s+getCardPoint(c),0) === getHitPoint(pileCard)) {
+                isGameEnd = true; showNotice(`CPU ${i} の当たり！`);
+                setTimeout(() => { drawCards(pIdx, penalty, 'hit'); showResult(i, "当たり", pIdx); }, 1500); return;
+            }
+        }
+        totalActions++; processEffect();
+    }
+
+    function processEffect() {
+        const val = pendingEffectValue;
+        if(val === 2) { d2Stack += 2; showNotice(`DRAW ${d2Stack}`); }
+        if(val === 8) {
+            showNotice("WILD");
+            if (lastActor === 0) { waitingForSuit = true; document.getElementById('suit-selector').style.display = 'block'; updateUI(); return; }
+            else { activeSuit = ['♠', '♥', '♦', '♣'][Math.floor(Math.random()*4)]; }
+        }
+        if(val === 11) { showNotice("JUMP!!"); let cI = LOGICAL_ORDER.indexOf(lastActor); showJumpMark(LOGICAL_ORDER[(cI + (1 * dir) + 4) % 4]); }
+        if(val === 12) { showNotice("QUICK!!"); dir *= -1; document.getElementById('direction-indicator').className = dir === 1 ? "cw" : "ccw"; }
+        updateUI(); nextStep(val);
+    }
+
+    function showJumpMark(tA) {
+        const aI = ['player-area', 'cpu1-area', 'cpu2-area', 'cpu3-area']; const targetEl = document.getElementById(aI[tA]);
+        const cross = document.createElement('div'); cross.className = 'jump-cross jump-anim'; cross.innerHTML = '❌'; targetEl.appendChild(cross); setTimeout(() => cross.remove(), 1000);
+    }
+
+    function selectSuit(s) { activeSuit = s; waitingForSuit = false; document.getElementById('suit-selector').style.display = 'none'; updateUI(); nextStep(8); }
+    function nextStep(val) {
+        if (isGameEnd) return;
+        let step = (val === 11) ? 2 : 1; let nextT = LOGICAL_ORDER[(LOGICAL_ORDER.indexOf(lastActor) + (step * dir) + 4) % 4];
+        setTimeout(() => { if(isGameEnd || document.getElementById('hit-controls').style.display === 'flex') return; setTurn(nextT); isActionLocked = false; updateUI(); if (turn !== 0) cpuThink(); }, 1200);
+    }
+
+    function cpuThink() {
+        if (turn===0 || waitingForSuit || isGameEnd || document.getElementById('hit-controls').style.display === 'flex') return;
+        let h = hands[turn]; let idx = (d2Stack > 0) ? h.findIndex(c => c.value === 2) : h.findIndex(c => canPlay(c));
+        if (idx !== -1) play(turn, idx);
+        else {
+            if (d2Stack > 0) { showNotice(`DRAW ${d2Stack}`); drawCards(turn, d2Stack, 'draw2'); d2Stack = 0; } else drawCards(turn, 1, 'deck');
+            lastActor = turn; pendingEffectValue = 0; totalActions++; updateUI(); if (document.getElementById('hit-controls').style.display === 'flex') return; nextStep(0);
+        }
+    }
+
+    function playerDraw() { if (isActionLocked || turn !== 0) return; isActionLocked = true; if (d2Stack > 0) { drawCards(0, d2Stack, 'draw2'); d2Stack = 0; } else drawCards(0, 1, 'deck'); lastActor = 0; pendingEffectValue = 0; totalActions++; updateUI(); nextStep(0); }
+    function checkHit() { const penalty = getPenaltyCount(); isGameEnd = true; document.getElementById('hit-controls').style.display = "none"; showNotice(`当たり！`); setTimeout(() => { drawCards(lastActor, penalty, 'hit'); showResult(0, "当たり", lastActor); }, 1500); }
+    function passHit() { document.getElementById('hit-controls').style.display = "none"; isActionLocked = false; totalActions++; processEffect(); }
+    function drawCards(t, n, source) { for(let i=0; i<n; i++) if(deck.length>0) { let c = deck.pop(); c.source = source; hands[t].push(c); } }
+    function showNotice(txt) { const el = document.getElementById('effect-notice'); el.innerHTML = txt; el.classList.remove('show-effect'); void el.offsetWidth; el.classList.add('show-effect'); }
+
+    function showResult(winner, type, hitLoserId = -1) {
+        const container = document.getElementById('yaku-container'); container.innerHTML = "";
+        document.getElementById('res-winner').textContent = `${(winner === 0) ? "あなた" : `CPU ${winner}`} の勝利！ (${type})`;
+        let resultData = []; let totalMinus = 0;
+        for (let i = 0; i < 4; i++) {
+            if (i === winner) continue;
+            let oH = [...hands[i]];
+            if (oH.some(c => c.value === 2)) for(let k=0; k<2; k++) if(deck.length>0) oH.push({...deck.pop(), source:'penalty2'});
+            let s = 0, m = 1; oH.forEach(c => { s += getCardPoint(c); if (c.value === 8) m *= 2; });
+            let score = s * m; totalMinus += score;
+            resultData.push({ id: i, name: i === 0 ? "あなた" : `CPU ${i}`, hand: oH, sum: s, mult: m, score: score, isHitLoser: (i === hitLoserId) });
+        }
+        resultData.forEach(data => {
+            const isP = data.id === 0;
+            let cardsHtml = data.hand.map(c => {
+                let pS = c.source === 'hit' ? "penalty-card-hit" : (c.source === 'penalty2' ? "penalty-card-draw2" : "");
+                return `<div class="res-card-small ${c.color} ${pS}">${c.value === 2 ? '<div class="penalty-badge">💀+2</div>' : ''}${createCardHTML(c, 'hand')}</div>`;
+            }).join('');
+            container.innerHTML += `<div class="res-row ${isP ? 'highlight' : ''} ${data.isHitLoser ? 'penalty-row' : ''}"><div style="display:flex; justify-content:space-between; margin-bottom: 5px;"><span style="font-weight:bold; color:${isP ? '#ffd700' : '#fff'};">${data.name}</span>${data.isHitLoser ? '<span style="color:#ff4757; font-size:0.7rem; font-weight:bold;">QUICK JUMP LOSS</span>' : ''}</div><div style="display:flex; flex-wrap:wrap; gap:2px;">${cardsHtml}</div><div style="font-size:0.8rem; color:#ccc; text-align:right; margin-top:5px;">合計 ${data.sum} 点 ${data.mult > 1 ? ` × ${data.mult}倍` : ''} = <span style="color:white; font-weight:bold;">-${data.score}</span></div></div>`;
+        });
+        document.getElementById('res-header').textContent = winner === 0 ? "Result: Win" : "Result: Lose";
+        let finalVal = winner === 0 ? `+${totalMinus}` : `-${resultData.find(d => d.id === 0).score}`;
+        document.getElementById('total-score').textContent = finalVal;
+        document.getElementById('total-score').style.color = winner === 0 ? "#ffd700" : "#ff4757";
+        document.getElementById('result-screen').style.display = "flex";
+    }
+</script>
+</body>
+</html>
